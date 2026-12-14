@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OS Study + Quiz Practice</title>
+<meta name="claude:search" content="A practice site for an operating systems quiz. Answer Linux command multiple-choice questions, type commands to check them, and solve random CPU scheduling problems with Gantt charts.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8f6;--card:#fff;--ink:#16302c;--teal:#0f7472;--on:#fff;--line:#c9ded7;--red:#96351f;--ok:#1d7a3a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1c1b;--card:#162a28;--ink:#e4f1ed;--teal:#62c4bb;--on:#08201e;--line:#2e4a46;--red:#f09a82;--ok:#7fd596;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1c1b;--card:#162a28;--ink:#e4f1ed;--teal:#62c4bb;--on:#08201e;--line:#2e4a46;--red:#f09a82;--ok:#7fd596;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 48px}
+h1{color:var(--teal);margin:0 0 14px;font-size:1.9rem}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:600}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;font-family:"IBM Plex Mono",monospace}
+.opt:disabled{cursor:default}
+.right{border:2px solid var(--ok);color:var(--ok);font-weight:600}
+.wrong{border:2px solid var(--red);color:var(--red)}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;max-width:100%}
+input.cmd{width:100%;font-family:"IBM Plex Mono",monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.q{font-size:1.15rem;font-weight:600}
+code{font-family:"IBM Plex Mono",monospace}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
+.gantt{display:flex;min-width:480px;margin:12px 0 4px}
+.seg{border:1px solid var(--card);background:var(--teal);color:var(--on);text-align:center;font-weight:600;padding:8px 0;position:relative;margin-bottom:22px}
+.seg i{position:absolute;right:0;top:100%;font:normal .8rem "IBM Plex Mono",monospace;color:var(--ink)}
+.seg.idle{background:var(--line);color:var(--ink)}
+
+summary{cursor:pointer;color:var(--teal);font-weight:700;padding:8px 0}details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:9px 0}.lessonq{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}.lessonq .opt{font-family:inherit}.lessonq .right,.lessonq .wrong{padding:6px;margin-top:8px}h2,h3{color:var(--teal)}
+</style>
+</head>
+<body>
+<main>
+<h1>OS study + quiz practice</h1><p>Learn each section, answer its quick checks, then practice commands and scheduling.</p>
+<nav id="nav"></nav>
+<div id="app" aria-live="polite"></div>
+</main>
+<script>
+const M=[
+["Delete a file","rm","mv","cat","touch"],["Delete a folder and its contents","rm -r","rm","cp -r","mkdir -p"],["Create an empty file","touch","mkdir","cat","nano -x"],["Create missing parent folders too","mkdir -p","mkdir -r","touch -p","cp -p"],
+["Rename a file","mv","cp","rm","ls"],["Append without erasing","cat a >> b","cat a > b","cat a ; b","cat a & b"],["Show hidden files","ls -a","ls -l","ls -h","ls -r"],["Print the current directory","pwd","cd","ls","whoami"],
+["Go to the previous directory","cd -","cd ..","cd ~","cd ."],["Delete a user and home directory","userdel -r","userdel","groupdel","usermod -L"],["Add a user to a group, keeping other groups","usermod -aG","usermod -G","usermod -g","groupmod -n"],["Delete a group","groupdel","userdel","groupmod","groupadd -r"],
+["Lock a user account","usermod -L","usermod -U","usermod -l","passwd -a"],["Rename a group","groupmod -n","groupmod -g","groupadd -n","usermod -n"],["Show UID, GID and groups","id","pwd","stat","ps"],["Edit sudo rules safely","visudo","nano /etc/passwd","sudo su","chmod sudoers"],
+["Change a file’s owner","chown","chmod","usermod","passwd"],["Owner read and write only","chmod 600","chmod 644","chmod 060","chmod 777"],["Remove execute for everyone","chmod a-x","chmod o-x","chmod a+x","chmod u=x"],["Force kill a process","kill -9","kill -15","kill -1","bg"],
+["Kill a process by name","pkill","kill -l","jobs","pstree"],["Resume a stopped job in the background","bg %1","fg %1","jobs","kill %1"],["Show processes as a tree","pstree","ps","top","jobs"],["Print the current shell’s PID","echo $$","echo $PID1","ps $","id -p"],
+["Sort by memory inside top","M","P","m","k"],["Where are password hashes stored?","/etc/shadow","/etc/passwd","/etc/group","/var/log"],["Where is system configuration?","/etc","/dev","/tmp","/proc"]];
+const C=[
+["Give the owner rwx, the group r-x and others nothing on run.sh",["chmod 750 run.sh","chmod u=rwx,g=rx,o= run.sh"]],
+["Add execute permission for the owner only on script.sh",["chmod u+x script.sh"]],
+["Remove write permission from group and others on report.txt",["chmod go-w report.txt","chmod og-w report.txt","chmod g-w,o-w report.txt"]],
+["notes.txt: owner read and write, everyone else read",["chmod 644 notes.txt","chmod u=rw,go=r notes.txt"]],
+["Make sara the owner and students the group of project.txt",["chown sara:students project.txt"]],
+["Create user ali with a home directory",["useradd -m ali","adduser ali"]],
+["Add ali to the sudo group without removing his other groups",["usermod -aG sudo ali","usermod -a -G sudo ali"]],
+["Create a group called dev",["groupadd dev"]],
+["Delete user ali and his home directory",["userdel -r ali"]],
+["Delete the folder old, asking before each removal",["rm -ri old","rm -ir old","rm -r -i old","rm -i -r old"]],
+["Copy the folder docs to backup",["cp -r docs backup"]],
+["Append the content of log.txt to all.txt",["cat log.txt >> all.txt"]],
+["Force kill process 4521",["kill -9 4521","kill -SIGKILL 4521","kill -KILL 4521"]],
+["Set ali’s password to expire after 90 days with 7 days of warning",["chage -M 90 -W 7 ali","chage -W 7 -M 90 ali"]]];
+const app=document.getElementById("app"),nav=document.getElementById("nav");
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const btn=(t,f,c="")=>el("button",{textContent:t,onclick:f,className:c,type:"button"});
+
+function quiz(list,render){let order=mix(list),i=0,score=0;
+  const next=()=>{app.replaceChildren();
+    if(i>=order.length){app.append(el("p",{className:"q",textContent:`You got ${score} of ${order.length}.`}),btn("Start again",()=>{order=mix(list);i=score=0;next()},"main"));return}
+    app.append(el("p",{textContent:`Question ${i+1} of ${order.length}. Score ${score}.`}));
+    render(order[i],ok=>{if(ok)score++;app.append(el("div",{className:"row"},btn("Next question",()=>{i++;next()},"main")))})};
+  next()}
+function mcq(){quiz(M,(q,done)=>{app.append(el("p",{className:"q",textContent:q[0]}));
+  const all=mix(q.slice(1)).map(o=>btn(o,()=>{all.forEach(b=>{b.disabled=true;if(b.textContent===q[1])b.classList.add("right")});if(o!==q[1])all.find(b=>b.textContent===o).classList.add("wrong");done(o===q[1])},"opt"));
+  app.append(...all)})}
+const norm=s=>s.trim().replace(/^sudo\s+/,"").replace(/\s+/g," ");
+function write(){let order=mix(C),i=0,firstTry=0;const draw=()=>{app.replaceChildren();
+  if(i>=order.length){app.append(el("p",{className:"q",textContent:`Completed ${order.length} commands. First-try correct: ${firstTry}/${order.length}.`}),btn("Practice again",()=>{order=mix(C);i=firstTry=0;draw()},"main"));return}
+  const q=order[i];let attempts=0;
+  const status=el("p",{textContent:`Question ${i+1} of ${order.length} · First-try score: ${firstTry}`});
+  const inp=el("input",{className:"cmd",placeholder:"Type the command",autocapitalize:"off",spellcheck:false,autocomplete:"off"});inp.setAttribute("aria-label","Your command");
+  const feedback=el("p",{}),actions=el("div",{className:"row"});
+  const check=btn("Check",()=>{attempts++;const ok=q[1].includes(norm(inp.value));
+    if(ok){inp.disabled=true;inp.classList.remove("wrong");inp.classList.add("right");if(attempts===1)firstTry++;feedback.className="right";feedback.textContent=attempts===1?"Correct on the first try.":"Correct. You got it on retry.";feedback.append(el("br"),el("span",{textContent:"Model answer: "}),el("code",{textContent:q[1][0]}));actions.replaceChildren(btn("Next question",()=>{i++;draw()},"main"));}
+    else{inp.classList.remove("right");inp.classList.add("wrong");feedback.className="wrong";feedback.replaceChildren(el("span",{textContent:"Incorrect. Correct command: "}),el("code",{textContent:q[1][0]}),el("br"),el("span",{textContent:"Study it, then rewrite it yourself to lock it in."}));inp.value="";inp.disabled=true;actions.replaceChildren(btn("Rewrite answer",()=>{feedback.textContent="Now type the command again without looking.";inp.disabled=false;inp.classList.remove("wrong");inp.focus();actions.replaceChildren(check)},"main"));}
+    status.textContent=`Question ${i+1} of ${order.length} · First-try score: ${firstTry}`;
+  },"main");
+  inp.onkeydown=e=>{if(e.key==="Enter"&&!check.disabled)check.click()};
+  actions.append(check);app.append(status,el("p",{className:"q",textContent:q[0]}),inp,actions,feedback);inp.focus()};draw()}
+
+function run(P,alg,Q){const p=P.map((x,i)=>({...x,i,rem:x.b}));let t=0,cur=null,used=0,ready=[],left=p.length;const line=[];
+  const key=x=>alg[0]==="s"?x.rem:alg[0]==="p"?x.pr:x.a;
+  while(left){ready.push(...p.filter(x=>x.a===t));
+    if(alg==="rr"){if(cur&&used===Q){ready.push(cur);cur=null}if(!cur&&ready.length){cur=ready.shift();used=0}}
+    else{const prev=cur,pre=alg==="srtf"||alg==="pp";if(pre&&cur){ready.push(cur);cur=null}
+      if(!cur&&ready.length){ready.sort((a,b)=>key(a)-key(b)||(b===prev)-(a===prev)||a.a-b.a||a.i-b.i);cur=ready.shift()}}
+    const id=cur?"P"+(cur.i+1):"idle",last=line[line.length-1];
+    if(last&&last.id===id)last.end++;else line.push({id,start:t,end:t+1});
+    t++;if(cur){used++;if(!--cur.rem){cur.end=t;cur=null;left--}}}
+  return{line,p}}
+const A={fcfs:"FCFS",sjf:"SJF (non-preemptive)",srtf:"SJF (preemptive)",pn:"Priority (non-preemptive)",pp:"Priority (preemptive)",rr:"Round Robin"};
+let alg="fcfs";
+function sched(){app.replaceChildren();
+  const sel=el("select",{onchange:()=>{alg=sel.value;sched()}},...Object.entries(A).map(([v,t])=>el("option",{value:v,textContent:t})));sel.value=alg;sel.setAttribute("aria-label","Algorithm");
+  const r=(a,b)=>a+(Math.random()*(b-a+1)|0),pri=alg[0]==="p",Q=r(2,4);
+  const P=[0,1,2,3].map(i=>({a:i&&alg!=="rr"?r(0,7):0,b:r(1,8),pr:r(1,5)}));
+  const tb=el("table",{},el("tr",{},...["Process","Arrival","Burst",...(pri?["Priority"]:[])].map(h=>el("th",{textContent:h}))),...P.map((x,i)=>el("tr",{},...["P"+(i+1),x.a,x.b,...(pri?[x.pr]:[])].map(v=>el("td",{textContent:v})))));
+  const inp=el("input",{type:"number",step:"0.25",placeholder:"Average waiting time"});inp.setAttribute("aria-label","Average waiting time");
+  const out=el("div");
+  const show=()=>{const{line,p}=run(P,alg,Q),w=p.map(x=>x.end-x.a-x.b),avg=w.reduce((a,b)=>a+b)/4,ok=inp.value!==""&&Math.abs(inp.value-avg)<.01;
+    out.replaceChildren(el("p",{className:"q",textContent:(inp.value===""?"":ok?"Correct. ":"Not quite. ")+`Average waiting time: ${avg}`}),
+      el("div",{className:"scroll"},el("div",{className:"gantt"},...line.map(s=>{const d=el("div",{className:"seg"+(s.id==="idle"?" idle":"")},s.id,el("i",{textContent:s.end}));d.style.flex=s.end-s.start;return d}))),
+      el("p",{textContent:"Chart starts at 0. Waiting: "+w.map((v,i)=>`P${i+1} = ${p[i].end} − ${p[i].a} − ${p[i].b} = ${v}`).join("; ")}))};
+  app.append(el("div",{className:"row"},sel,btn("New problem",sched)),
+    el("p",{textContent:(alg==="rr"?`Quantum = ${Q}. `:"")+(pri?"A lower number means higher priority. ":"")+"Draw the Gantt chart on paper, then enter the average."}),
+    el("div",{className:"scroll"},tb),el("div",{className:"row"},inp,btn("Check",show,"main")),out);
+  inp.onkeydown=e=>{if(e.key==="Enter")show()}}
+
+const LESSONS=[
+{title:'1. Introduction to Linux',goal:'Understand what Linux is and how a command reaches the hardware.',blocks:[
+['Linux and open source','Linux is a free, open-source operating system based on Unix. Open source means the source code is available so people can study, modify and share it. Linux is used on servers, smartphones and supercomputers.'],
+['History you should remember','1969: Unix was created at Bell Labs by Ken Thompson and Dennis Ritchie. 1983: Richard Stallman announced GNU. 1991: the first Linux kernel appeared. GNU had many operating-system tools but lacked a working kernel; combining GNU tools with the Linux kernel produced GNU/Linux.'],
+['The four freedoms','Run the program; study and modify its source code; redistribute copies; improve the program and share improvements.'],
+['Distributions','A distribution combines the Linux kernel with GNU tools, a package manager, libraries and applications. Ubuntu is based on Debian and uses .deb/APT; Debian uses .deb/APT; Fedora uses .rpm/DNF. Different distributions target different needs.'],
+['Terminal, TTY, shell, kernel','Terminal: text interface/application where you type. TTY: text console/session. Shell (e.g. Bash): interprets commands. Kernel: core of the OS; manages hardware, memory, CPU time and I/O. Flow: user types in terminal → shell interprets → kernel performs requested operations.'],
+['Commands to recognize','pwd = print working directory. whoami = current username. ; = run commands sequentially. Example: pwd; whoami']
+],check:[['Unix was created at…',['Bell Labs','Microsoft','IBM'],'Bell Labs'],['Who announced GNU?',['Linus Torvalds','Richard Stallman','Ken Thompson'],'Richard Stallman'],['Which component interprets commands?',['Terminal','Shell','Kernel'],'Shell']]},
+{title:'2. Linux File System',goal:'Understand paths, the Linux directory tree and important system folders.',blocks:[
+['The file system','Linux organizes files in one hierarchical tree beginning at /. It is case-sensitive: File.txt and file.txt are different. Common file systems in the lecture: ext4, Btrfs, XFS and ZFS.'],
+['Everything is a file','The lecture uses this phrase to explain that ordinary files, directories, devices and process information can be accessed through file-system interfaces. Devices commonly appear under /dev; process information appears under /proc.'],
+['Important directories','/ = root of the tree; /home = normal users’ home directories; /root = root user’s home; /etc = system configuration; /dev = device files; /proc = process/kernel information; /var = changing data such as logs; /tmp = temporary files; /boot = boot files; /bin = essential user commands; /sbin = system administration commands; /usr = programs, libraries and documentation; /media = removable media; /mnt = temporary mount point; /opt = optional software; /run = runtime data; /sys = kernel/hardware information; /srv = service data.'],
+['Paths','Absolute path starts at /, e.g. /home/student/file.txt. Relative path starts from the current directory, e.g. Documents/file.txt. Linux uses / between path components; Windows commonly uses drive letters and \\.'],
+['Navigation','pwd shows current directory; ls lists entries; ls -a includes hidden entries; ls -l shows details; cd dir enters a directory; cd .. goes to its parent; cd - returns to the previous directory; cd ~ goes to the home directory.']
+],check:[['The top of the Linux directory tree is…',['/home','/root','/'],'/'],['System configuration is mainly in…',['/etc','/var','/dev'],'/etc'],['Which path is absolute?',['Documents/file.txt','/home/sara/file.txt','../file.txt'],'/home/sara/file.txt']]},
+{title:'3. File and Directory Commands',goal:'Choose the correct command and understand redirection and file operations.',blocks:[
+['Create and inspect','touch file creates an empty file; on an existing file it updates its timestamp. mkdir dir creates a directory. mkdir -p a/b/c also creates missing parent directories. cat file displays content. nano file opens a text editor.'],
+['Copy, move, delete','cp a b copies a file; cp -r dir1 dir2 copies a directory recursively. mv old new moves or renames. rm file deletes a file. rm -r dir deletes a directory and contents. rm -i asks before deletion; rm -ri dir asks during recursive deletion.'],
+['Redirection','> writes output to a file and overwrites existing content. >> appends output to the end without erasing existing content. Example: cat a >> b appends the content of a to b.'],
+['Useful extras','head file shows the beginning; tail file shows the end. touch file{1..20} creates twenty files using shell brace expansion. In nano, Ctrl+O writes/saves and Ctrl+X exits. A file extension is part of its name and does not by itself determine Linux file type. C++ example from the question bank: g++ file.cpp -o main then ./main.'],
+['Practical sequence','mkdir lab3; cd lab3; mkdir Document Dir; cd Document; touch text.txt file.txt; cp file.txt ../Dir/; mv text.txt ../Dir/; touch task.txt; mv task.txt assignment.txt; rm assignment.txt']
+],check:[['Delete a folder and its contents…',['rm folder','rm -r folder','rmdir -f folder'],'rm -r folder'],['Which appends instead of overwriting?',['>','>>',';'],'>>'],['Copy a directory recursively…',['cp -r a b','mv -r a b','cp a b'],'cp -r a b']]},
+{title:'4. Users, Groups and Root',goal:'Distinguish account types, IDs, groups and privilege commands.',blocks:[
+['Three user types','Superuser/root: administrator with full control; root UID is 0. System users: created for services such as www-data or mysql; lecture gives UID range 1–999 and says they generally do not log in directly. Normal users: human accounts with limited permissions; their UIDs usually start at 1000.'],
+['UID and groups','UID uniquely identifies a user; GID identifies a group. A user has exactly one primary group and may belong to additional secondary groups. New files normally use the user’s primary group.'],
+['sudo versus su','sudo runs a command with elevated privileges and normally asks for your own password. su switches to another user (often root) and normally authenticates as the target user. Use visudo to edit sudoers safely.'],
+['Files to know','/etc/passwd stores account information; /etc/shadow stores password hashes and sensitive password-aging data; /etc/group stores group information. /etc/shadow is restricted to protect password hashes.'],
+['Commands','id displays UID, GID and group memberships. whoami prints the current username. sudo command runs a command with elevated privileges. su - username switches to a login shell for that user.']
+],check:[['The root UID is…',['0','1','1000'],'0'],['www-data is usually a…',['normal user','system user','superuser'],'system user'],['sudo normally asks for…',['root password','your own password','group password'],'your own password']]},
+{title:'5. User and Group Management',goal:'Write commands to create, modify, lock and delete users and groups.',blocks:[
+['Create users','useradd is the lower-level command. useradd -m ali creates ali and a home directory. useradd -m -s /bin/bash -g students ali creates a home directory, selects Bash and sets students as primary group. adduser is a friendlier interactive front-end on systems that provide it.'],
+['Modify users','usermod -aG dev ali adds ali to secondary group dev while keeping existing supplementary groups. The -a matters: without it, -G can replace the supplementary group list. usermod -L ali locks an account; usermod -U ali unlocks it. userdel -r ali deletes the account and its home directory.'],
+['Groups','groupadd students creates a group; groupdel students deletes it; groupmod changes group properties. In the question bank, groupmod -n new old renames a group.'],
+['Password aging','passwd changes a password. chage -M 90 -W 7 ali sets a maximum password age of 90 days and a 7-day warning period.'],
+['/etc/shadow fields','The lecture/question bank covers nine colon-separated fields: login name, encrypted password/hash, last password change, minimum age, maximum age, warning period, inactivity period, account expiration date and reserved field.']
+],check:[['Which option creates a home directory?',['-d','-m','-s'],'-m'],['Add ali to dev without removing other groups…',['usermod -G dev ali','usermod -aG dev ali','usermod -g dev ali'],'usermod -aG dev ali'],['Lock an account…',['usermod -L ali','usermod -U ali','userdel ali'],'usermod -L ali']]},
+{title:'6. File Permissions',goal:'Read rwx permissions and convert between symbolic and numeric chmod.',blocks:[
+['Permission groups','u = owner/user; g = members of the file’s group; o = everyone else; a = all three classes. A long listing such as -rwxr-xr-- shows file type followed by owner, group and others permissions. d at the start means directory.'],
+['Permission values','r = read = 4; w = write = 2; x = execute = 1; - = no permission = 0. Add the values for each class separately: 7 = rwx, 6 = rw-, 5 = r-x, 4 = r--, 0 = ---.'],
+['Numeric chmod','chmod 754 file means owner 7=rwx, group 5=r-x, others 4=r--. chmod 644 file means rw-r--r--. chmod 600 file means rw-------. chmod 750 run.sh means rwxr-x---.'],
+['Symbolic chmod','chmod u+x script.sh adds execute for owner. chmod go-w report.txt removes write from group and others. chmod a-x file removes execute from everyone. chmod g=r file sets group permission to read only (it replaces that class’s previous permissions). Operators: + add, - remove, = set exactly.'],
+['Ownership and directories','chown sara:students project.txt changes owner and group. For directories: r lists names; w allows creating/deleting entries (normally with x too); x allows entering/traversing the directory. ls -l gives a concise listing; stat gives more detailed metadata, including inode, blocks, mode and timestamps.']
+],check:[['The numeric value of r-x is…',['3','5','6'],'5'],['chmod 644 means…',['rwxr--r--','rw-r--r--','rw-rw-r--'],'rw-r--r--'],['Add execute for owner only…',['chmod a+x file','chmod u+x file','chmod g+x file'],'chmod u+x file']]},
+{title:'7. Process Management',goal:'Understand processes, PIDs, signals, jobs and monitoring.',blocks:[
+['What is a process?','A process is an instance of a running program. It has a PID, memory space (code, data, stack, heap), resources such as CPU time and open files, environment variables and an execution state. PID 1 is init/systemd; PID 0 is reserved for the kernel idle/scheduler task.'],
+['Process commands','ps shows process status. ps aux displays processes from all users, in user-oriented format, including those not attached to a terminal. echo $$ prints the current Bash shell PID. pstree shows processes hierarchically.'],
+['Signals and kill','Signals are messages sent to processes. SIGHUP (1) is commonly used to request configuration reload. SIGINT (2) is associated with Ctrl+C. SIGTERM (15) politely requests termination and allows cleanup; it is the default signal for kill. SIGKILL (9) immediately terminates and cannot be caught or ignored. kill PID sends the default SIGTERM; kill -9 PID sends SIGKILL; pkill name targets by process name.'],
+['Foreground and background','A foreground job occupies the terminal. A background job lets the shell prompt be used. Ctrl+Z suspends a foreground job; jobs lists shell jobs; bg %1 resumes job 1 in the background; fg %1 brings it to the foreground. A daemon is a service process that typically has no controlling terminal.'],
+['Child processes and systemd','A parent can create a child with fork(); exec() loads a new program. The child gets a new PID and inherits environment variables, file descriptors, permissions and a copied memory layout. systemd is a common init/service manager and acts as PID 1.'],
+['top keys','M sorts by memory; P sorts by CPU; k prompts to kill a PID; r changes priority (renice); q quits; s changes refresh delay; u filters by user.']
+],check:[['PID 1 belongs to…',['bash','init/systemd','top'],'init/systemd'],['Default signal for kill is…',['SIGKILL','SIGTERM','SIGINT'],'SIGTERM'],['Ctrl+Z…',['kills the job','suspends the job','resumes in background'],'suspends the job']]},
+{title:'8. CPU Scheduling',goal:'Choose the next process, draw a Gantt chart and calculate waiting/turnaround.',blocks:[
+['Core terms','Arrival time (AT): when a process enters the ready queue. Burst time (BT): CPU time required. Completion time (CT): when it finishes. Turnaround time (TAT) = CT − AT. Waiting time (WT) = TAT − BT. For n processes, average waiting time = sum of WT / n; average turnaround = sum of TAT / n.'],
+['FCFS','First Come, First Served: choose the arrived process with earliest arrival; non-preemptive. Once a process starts, it keeps the CPU until its CPU burst finishes.'],
+['SJF','Shortest Job First: choose the shortest burst among processes that have arrived; non-preemptive. Preemptive SJF is Shortest Remaining Time First (SRTF): reconsider when a process arrives and run the one with the shortest remaining time.'],
+['Priority','Choose the highest-priority ready process. In your question bank, a lower numeric priority value means higher priority. Non-preemptive priority does not interrupt the running process; preemptive priority can interrupt it when a higher-priority process arrives. Starvation can affect low-priority processes; aging gradually raises their priority.'],
+['Round Robin','Processes take turns in a ready queue for a fixed time quantum q. If a process is unfinished when its quantum expires, it returns to the queue. Short quantum improves response for interactive work but increases context switching; large quantum reduces context switches.'],
+['Reliable solving method','1) Write AT and BT. 2) At each decision time, consider only processes that have arrived. 3) Apply the selected algorithm and draw consecutive Gantt intervals. 4) Record each CT. 5) Calculate TAT = CT − AT. 6) Calculate WT = TAT − BT. 7) Average the requested metric. Do not choose a process that has not arrived.'],
+['Theory from the lecture','For n processes, the number of possible orders is n!. Preemptive scheduling can take the CPU from a running process; non-preemptive scheduling waits until its current CPU burst ends or it blocks. The lecture’s “future-knowledge scheduling” example deliberately idles first so later short jobs can arrive; it is not ordinary SJF because it uses information unavailable at the original decision time.']
+],check:[['Turnaround time equals…',['CT − AT','CT − BT','BT − AT'],'CT − AT'],['Preemptive SJF is also called…',['FCFS','SRTF','Round Robin'],'SRTF'],['Which algorithm uses a time quantum?',['SJF','Priority','Round Robin'],'Round Robin']]}
+];
+function lessons(){let idx=0;function draw(){const L=LESSONS[idx];app.replaceChildren();
+ const bar=el('div',{className:'row'});LESSONS.forEach((x,i)=>{const b=btn(''+(i+1),()=>{idx=i;draw()});if(i===idx)b.className='main';bar.append(b)});app.append(bar,el('h2',{textContent:L.title}),el('p',{className:'q',textContent:L.goal}));
+ L.blocks.forEach(([h,t])=>{const d=el('details',{},el('summary',{textContent:h}),el('p',{textContent:t}));d.open=true;app.append(d)});
+ app.append(el('h3',{textContent:'Quick check — answer while the lesson is fresh'}));let score=0,done=0;const status=el('p',{textContent:'0 / '+L.check.length+' correct'});app.append(status);
+ L.check.forEach(([q,opts,ans])=>{const box=el('section',{className:'lessonq'});box.append(el('p',{className:'q',textContent:q}));const choices=mix(opts);choices.forEach(o=>box.append(btn(o,()=>{if(box.dataset.done)return;box.dataset.done='1';done++;const ok=o===ans;if(ok)score++;box.append(el('p',{textContent:ok?'Correct.':'Correct answer: '+ans,className:ok?'right':'wrong'}));status.textContent=score+' / '+L.check.length+' correct · '+done+' answered';[...box.querySelectorAll('button')].forEach(b=>b.disabled=true)} ,'opt')));app.append(box)});
+ const foot=el('div',{className:'row'});if(idx>0)foot.append(btn('Previous section',()=>{idx--;draw()}));if(idx<LESSONS.length-1)foot.append(btn('Next section',()=>{idx++;draw()},'main'));else foot.append(btn('Finish lessons',()=>{app.replaceChildren(el('h2',{textContent:'All 8 sections reviewed'}),el('p',{textContent:'Now use Command MCQ, Write the command and Scheduling tabs to test recall without notes.'}),btn('Start MCQ practice',()=>mcq(),'main'))},'main'));app.append(foot)}draw()}
+
+const tabs=[["Learn sections 1–8",lessons],["Command MCQ",mcq],["Write the command",write],["Scheduling",sched]];
+tabs.forEach(([t,f],i)=>{const b=btn(t,()=>{[...nav.children].forEach(c=>c.setAttribute("aria-pressed",c===b));f()});b.setAttribute("aria-pressed",!i);nav.append(b)});
+lessons();
+</script>
+</body>
+</html>
